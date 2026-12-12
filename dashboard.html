@@ -1,0 +1,1709 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Based Counterfactual Defence Decision Framework</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        cyber: {
+                            950: '#030712',
+                            900: '#0b1329',
+                            850: '#0d1838',
+                            800: '#111c3a',
+                            750: '#17244a',
+                            700: '#1e2954',
+                            600: '#2b3b75',
+                            accent: '#3b82f6',
+                            glow: '#00f0ff',
+                            danger: '#ef4444',
+                            warning: '#f59e0b',
+                            success: '#10b981',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #070d1e; }
+        ::-webkit-scrollbar-thumb { background: #1e2954; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3b82f6; }
+        .glow-card {
+            box-shadow: 0 4px 24px -1px rgba(0, 0, 0, 0.4), 0 0 16px rgba(59, 130, 246, 0.08);
+            border: 1px solid rgba(59, 130, 246, 0.2);
+            transition: all 0.25s ease;
+        }
+        .glow-card:hover {
+            border-color: rgba(59, 130, 246, 0.4);
+            box-shadow: 0 6px 30px -1px rgba(0, 0, 0, 0.5), 0 0 24px rgba(59, 130, 246, 0.15);
+        }
+        .radial-progress-circle {
+            transition: stroke-dashoffset 0.8s ease-in-out, stroke 0.4s ease;
+        }
+    </style>
+</head>
+<body class="bg-cyber-950 text-slate-100 min-h-screen flex flex-col antialiased selection:bg-blue-500 selection:text-white">
+
+    <!-- Notification Toasts Container -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2.5 max-w-md pointer-events-none"></div>
+
+    <!-- Header with Dashboard Switcher -->
+    <header class="bg-cyber-900/95 border-b border-cyber-700/70 px-6 py-3 flex items-center justify-between sticky top-0 z-40 backdrop-blur-xl shadow-lg shadow-black/20">
+        <div class="flex items-center space-x-4">
+            <div class="relative bg-gradient-to-br from-blue-600 to-indigo-700 p-2.5 rounded-2xl text-white flex items-center justify-center shadow-lg shadow-blue-500/25 border border-blue-400/30">
+                <i class="fa-solid fa-shield-halved text-xl"></i>
+                <span class="absolute -top-1 -right-1 flex h-3 w-3">
+                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                    <span class="relative inline-flex rounded-full h-3 w-3 bg-cyan-500"></span>
+                </span>
+            </div>
+            <div>
+                <div class="flex items-center gap-2.5">
+                    <h1 class="text-base font-extrabold tracking-tight text-white flex items-center gap-2">
+                        AI-Based Counterfactual Defence Decision Framework
+                    </h1>
+                    <span class="hidden md:inline-block px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-blue-500/20 text-cyan-300 border border-cyan-500/30 rounded-full">
+                        v2.4 Autonomous
+                    </span>
+                </div>
+                <p class="text-xs text-slate-400 font-medium">Adaptive Cyber Deception & Autonomous Mitigation Platform</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-3 sm:space-x-4">
+            <!-- Dashboard Switcher -->
+            <div class="flex items-center bg-cyber-950/90 p-1 rounded-xl border border-cyber-700/70 shadow-inner">
+                <button id="btn-dash-1" onclick="switchDashboard(1)" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all cursor-pointer flex items-center gap-1.5">
+                    <i class="fa-solid fa-shield text-[11px]"></i>
+                    <span>Dashboard 1 (Phase 1)</span>
+                </button>
+                <button id="btn-dash-2" onclick="switchDashboard(2)" class="px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/30 transition-all cursor-pointer flex items-center gap-1.5">
+                    <i class="fa-solid fa-bolt text-[11px] text-amber-300"></i>
+                    <span>Dashboard 2 (SOC Pro)</span>
+                </button>
+            </div>
+
+            <!-- Backend Connection Status -->
+            <div id="api-status-badge" class="hidden sm:flex items-center space-x-2.5 bg-cyber-850 px-3.5 py-1.5 rounded-xl border border-cyber-700 text-xs shadow-sm">
+                <span class="relative flex h-2.5 w-2.5">
+                    <span id="api-ping-dot" class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                    <span id="api-solid-dot" class="relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500"></span>
+                </span>
+                <span id="api-status-text" class="font-semibold text-emerald-400">Python: Connected</span>
+                <span class="text-slate-600">|</span>
+                <span id="live-clock" class="text-slate-300 font-mono text-[11px]">--:--:--</span>
+            </div>
+
+            <!-- Simulation Action Trigger -->
+            <button onclick="triggerBackendSimulation()" class="flex items-center gap-2 px-4 py-1.5 bg-gradient-to-r from-cyan-500 via-blue-600 to-indigo-600 hover:from-cyan-400 hover:to-indigo-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-cyan-500/20 active:scale-95 transition-all cursor-pointer">
+                <i class="fa-solid fa-play text-[10px]"></i>
+                <span>Simulate Event</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ========================================================================= -->
+    <!-- DASHBOARD 1 VIEW (Phase 1 AEGIS-DECEPTION)                                -->
+    <!-- ========================================================================= -->
+    <div id="dashboard-1-container" class="hidden flex-col flex-1 overflow-y-auto p-6 max-w-7xl mx-auto w-full space-y-6">
+        <div class="border-b border-cyber-700/60 pb-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.25em] text-cyan-400 flex items-center gap-2">
+                    <i class="fa-solid fa-layer-group"></i> Phase 1 AEGIS-DECEPTION Architecture
+                </p>
+                <h2 class="text-2xl font-extrabold text-white mt-1">Autonomous Cyber Defence Testing Interface</h2>
+            </div>
+            <div class="flex items-center gap-3">
+                <span class="text-xs text-cyan-300 bg-cyan-950/60 border border-cyan-500/40 px-3 py-1.5 rounded-xl font-semibold">
+                    <i class="fa-solid fa-code-compare mr-1.5"></i> Single-File Unified
+                </span>
+                <button onclick="switchDashboard(2)" class="text-xs text-slate-300 hover:text-white bg-cyber-800 hover:bg-cyber-700 border border-cyber-700 px-3 py-1.5 rounded-xl transition cursor-pointer">
+                    Switch to SOC Pro &rarr;
+                </button>
+            </div>
+        </div>
+
+        <!-- 4 Metric Cards -->
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div class="rounded-2xl border border-cyber-700/80 bg-cyber-900/90 p-5 glow-card">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Backend API</p>
+                    <i class="fa-solid fa-server text-emerald-400"></i>
+                </div>
+                <p id="dash1-api-status" class="mt-3 text-2xl font-bold text-emerald-400">healthy</p>
+                <p class="text-[11px] text-slate-400 mt-1">FastAPI Backend Running</p>
+            </div>
+            <div class="rounded-2xl border border-cyber-700/80 bg-cyber-900/90 p-5 glow-card">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Latest Prediction</p>
+                    <i class="fa-solid fa-bullseye text-red-400"></i>
+                </div>
+                <p id="dash1-prediction" class="mt-3 text-2xl font-bold text-red-400">ATTACK</p>
+                <p class="text-[11px] text-slate-400 mt-1">Random Forest Classification</p>
+            </div>
+            <div class="rounded-2xl border border-cyber-700/80 bg-cyber-900/90 p-5 glow-card">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Risk Score</p>
+                    <i class="fa-solid fa-gauge text-cyan-400"></i>
+                </div>
+                <p id="dash1-risk" class="mt-3 text-2xl font-bold text-white">68/100</p>
+                <p class="text-[11px] text-slate-400 mt-1">Dynamic Risk Evaluation</p>
+            </div>
+            <div class="rounded-2xl border border-cyber-700/80 bg-cyber-900/90 p-5 glow-card">
+                <div class="flex items-center justify-between">
+                    <p class="text-xs font-semibold uppercase tracking-wider text-slate-400">Selected Action</p>
+                    <i class="fa-solid fa-shield-cat text-cyan-400"></i>
+                </div>
+                <p id="dash1-action" class="mt-3 text-2xl font-bold text-cyan-400 truncate">Deploy Honeypot</p>
+                <p class="text-[11px] text-slate-400 mt-1">Counterfactual Selected</p>
+            </div>
+        </div>
+
+        <!-- Threat Analysis & Workflow -->
+        <div class="grid gap-6 lg:grid-cols-3">
+            <section class="rounded-2xl border border-cyber-700/80 bg-cyber-900/90 p-6 lg:col-span-2 glow-card flex flex-col justify-between">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+                        <i class="fa-solid fa-microchip"></i> THREAT ANALYSIS ENGINE
+                    </p>
+                    <h3 class="mt-2 text-xl font-bold text-white">Simulate and Evaluate Live Attacks</h3>
+                    <p class="mt-2 text-sm text-slate-300 leading-relaxed">
+                        Dispatch a simulated brute-force, C2 beacon, or scanning event to the integrated Python backend. The embedded Random Forest model classifies the threat in 1.4ms and the counterfactual engine computes the optimal deceptive mitigation.
+                    </p>
+
+                    <div class="mt-6 grid gap-3 sm:grid-cols-2">
+                        <div class="rounded-xl bg-cyber-950 p-4 border border-cyber-700/60">
+                            <p class="text-xs text-slate-400">Simulated Source IP</p>
+                            <p class="mt-1 font-mono text-cyan-300 font-semibold text-sm">192.168.1.105</p>
+                        </div>
+                        <div class="rounded-xl bg-cyber-950 p-4 border border-cyber-700/60">
+                            <p class="text-xs text-slate-400">Target Ingress Port</p>
+                            <p class="mt-1 font-mono text-cyan-300 font-semibold text-sm">22 (SSH Service)</p>
+                        </div>
+                        <div class="rounded-xl bg-cyber-950 p-4 border border-cyber-700/60">
+                            <p class="text-xs text-slate-400">Failed Authentication Attempts</p>
+                            <p class="mt-1 font-mono text-amber-300 font-semibold text-sm">25 Attempts</p>
+                        </div>
+                        <div class="rounded-xl bg-cyber-950 p-4 border border-cyber-700/60">
+                            <p class="text-xs text-slate-400">Packet Ingress Count</p>
+                            <p class="mt-1 font-mono text-blue-300 font-semibold text-sm">150 Packets / 60s</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-6 flex flex-wrap gap-3">
+                    <button onclick="triggerBackendSimulation()" class="rounded-xl bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 px-6 py-3 font-bold text-slate-950 transition-all shadow-lg shadow-cyan-500/20 active:scale-95 cursor-pointer flex items-center gap-2">
+                        <i class="fa-solid fa-play"></i> Run Attack Simulation
+                    </button>
+                    <button onclick="checkBackendHealth(); showToast('Health check completed');" class="rounded-xl border border-cyber-700 bg-cyber-800 hover:bg-cyber-700 px-5 py-3 font-semibold text-slate-200 transition-all cursor-pointer flex items-center gap-2">
+                        <i class="fa-solid fa-heart-pulse text-emerald-400"></i> Check Backend Status
+                    </button>
+                </div>
+            </section>
+
+            <section class="rounded-2xl border border-cyber-700/80 bg-cyber-900/90 p-6 glow-card">
+                <p class="text-xs font-bold uppercase tracking-wider text-cyan-400 flex items-center gap-1.5">
+                    <i class="fa-solid fa-route"></i> DEFENCE PIPELINE
+                </p>
+                <h3 class="mt-2 text-xl font-bold text-white">Execution Steps</h3>
+                <ol class="mt-4 space-y-2.5 text-xs">
+                    <li class="rounded-xl border border-cyber-700/60 bg-cyber-950 p-3 text-slate-200 flex items-center gap-2.5">
+                        <span class="h-6 w-6 rounded-full bg-cyan-500/20 text-cyan-400 font-bold flex items-center justify-center text-[10px]">1</span>
+                        <span>Receive Security Ingress Event</span>
+                    </li>
+                    <li class="rounded-xl border border-cyber-700/60 bg-cyber-950 p-3 text-slate-200 flex items-center gap-2.5">
+                        <span class="h-6 w-6 rounded-full bg-cyan-500/20 text-cyan-400 font-bold flex items-center justify-center text-[10px]">2</span>
+                        <span>Extract 8 Normalized Features</span>
+                    </li>
+                    <li class="rounded-xl border border-cyber-700/60 bg-cyber-950 p-3 text-slate-200 flex items-center gap-2.5">
+                        <span class="h-6 w-6 rounded-full bg-cyan-500/20 text-cyan-400 font-bold flex items-center justify-center text-[10px]">3</span>
+                        <span>ML Threat Classification</span>
+                    </li>
+                    <li class="rounded-xl border border-cyber-700/60 bg-cyber-950 p-3 text-slate-200 flex items-center gap-2.5">
+                        <span class="h-6 w-6 rounded-full bg-cyan-500/20 text-cyan-400 font-bold flex items-center justify-center text-[10px]">4</span>
+                        <span>Counterfactual Utility Evaluation</span>
+                    </li>
+                    <li class="rounded-xl border border-cyber-700/60 bg-cyber-950 p-3 text-slate-200 flex items-center gap-2.5">
+                        <span class="h-6 w-6 rounded-full bg-cyan-500/20 text-cyan-400 font-bold flex items-center justify-center text-[10px]">5</span>
+                        <span>Select Deceptive Containment</span>
+                    </li>
+                    <li class="rounded-xl border border-cyber-700/60 bg-cyber-950 p-3 text-slate-200 flex items-center gap-2.5">
+                        <span class="h-6 w-6 rounded-full bg-cyan-500/20 text-cyan-400 font-bold flex items-center justify-center text-[10px]">6</span>
+                        <span>Simulate Attacker Response & Log</span>
+                    </li>
+                </ol>
+            </section>
+        </div>
+
+        <!-- Raw JSON Response Output -->
+        <section class="rounded-2xl border border-cyber-700/80 bg-cyber-900/90 p-6 glow-card">
+            <div class="flex items-center justify-between mb-2">
+                <div>
+                    <h3 class="text-xl font-bold text-white">Latest Backend Response (JSON)</h3>
+                    <p class="text-xs text-slate-400">Direct response from Python FastAPI pipeline showing model output and counterfactual utility scoring.</p>
+                </div>
+                <span class="text-xs font-mono text-cyan-400 bg-cyber-950 px-3 py-1 rounded-lg border border-cyber-700">GET /simulation/next</span>
+            </div>
+            <pre id="dash1-json" class="mt-3 max-h-72 overflow-auto rounded-xl bg-cyber-950 p-4 text-xs font-mono text-emerald-300 border border-cyber-700/80 leading-5">Click 'Run Attack Simulation' to see real-time pipeline JSON payload.</pre>
+        </section>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- DASHBOARD 2 VIEW (SOC Pro Cyber Dashboard)                                 -->
+    <!-- ========================================================================= -->
+    <div id="dashboard-2-container" class="flex flex-1 overflow-hidden">
+
+        <!-- Sidebar Navigation -->
+        <aside class="w-64 bg-cyber-900 border-r border-cyber-700/70 hidden lg:flex flex-col justify-between py-5 px-3.5 select-none">
+            <div class="space-y-5">
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Core Operations</div>
+                    <nav class="space-y-1">
+                        <a href="#dashboard" onclick="switchTab('dashboard', this, event)" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold bg-blue-600/20 text-blue-400 border border-blue-500/40 shadow-sm transition-all cursor-pointer">
+                            <i class="fa-solid fa-chart-pie w-4 text-center"></i>
+                            <span>Dashboard Overview</span>
+                        </a>
+                        <a href="#threats" onclick="switchTab('threats', this, event)" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-cyber-800 transition-all cursor-pointer">
+                            <i class="fa-solid fa-radar w-4 text-center"></i>
+                            <span>Threat Monitoring</span>
+                        </a>
+                        <a href="#analytics" onclick="switchTab('analytics', this, event)" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-cyber-800 transition-all cursor-pointer">
+                            <i class="fa-solid fa-chart-line w-4 text-center"></i>
+                            <span>Attack Analytics</span>
+                        </a>
+                    </nav>
+                </div>
+
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Decision Intelligence</div>
+                    <nav class="space-y-1">
+                        <a href="#recommendations" onclick="switchTab('recommendations', this, event)" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-cyber-800 transition-all cursor-pointer">
+                            <i class="fa-solid fa-brain w-4 text-center"></i>
+                            <span>AI Defence Recommender</span>
+                        </a>
+                        <a href="#counterfactual" onclick="switchTab('counterfactual', this, event)" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-cyber-800 transition-all cursor-pointer">
+                            <i class="fa-solid fa-shuffle w-4 text-center"></i>
+                            <span>Counterfactual Compare</span>
+                        </a>
+                    </nav>
+                </div>
+
+                <div>
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500 px-3 mb-2">Audit &amp; Compliance</div>
+                    <nav class="space-y-1">
+                        <a href="#logs" onclick="switchTab('logs', this, event)" class="nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-cyber-800 transition-all cursor-pointer">
+                            <i class="fa-solid fa-file-shield w-4 text-center"></i>
+                            <span>Attack Logs</span>
+                        </a>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Sidebar Bottom Card -->
+            <div class="bg-gradient-to-b from-cyber-850 to-cyber-950 border border-cyber-700/70 p-4 rounded-2xl relative overflow-hidden text-center shadow-lg">
+                <div class="flex items-center justify-center space-x-1.5 mb-1.5">
+                    <span class="h-2 w-2 rounded-full bg-cyan-400 animate-ping"></span>
+                    <p class="text-xs font-bold text-cyan-300">Adaptive Deception</p>
+                </div>
+                <p class="text-[11px] text-slate-400 mb-3 leading-relaxed">Counterfactual AI &amp; Autonomous Sandbox Isolation</p>
+                <button onclick="triggerBackendSimulation()" class="w-full py-2 px-3 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white rounded-xl text-xs font-bold shadow-md shadow-blue-600/20 active:scale-95 transition-all cursor-pointer">
+                    <i class="fa-solid fa-bolt mr-1 text-amber-300"></i> Run Diagnostics
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+
+            <!-- ============================================================= -->
+            <!-- TAB 1: DASHBOARD OVERVIEW (Preserved 100% of existing elements) -->
+            <!-- ============================================================= -->
+            <div id="tab-dashboard" class="space-y-6">
+                <!-- 4 Top Metric Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Threats Detected</span>
+                            <div class="p-2.5 rounded-xl bg-red-500/10 text-red-500 border border-red-500/20">
+                                <i class="fa-solid fa-shield-virus text-lg"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-baseline justify-between">
+                            <h3 id="metric-total-threats" class="text-3xl font-extrabold text-white">12</h3>
+                            <span class="text-xs font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">+33%</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-2">Classified by Random Forest</p>
+                    </div>
+
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Attacks</span>
+                            <div class="p-2.5 rounded-xl bg-amber-500/10 text-amber-500 border border-amber-500/20">
+                                <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-baseline justify-between">
+                            <h3 id="metric-active-attacks" class="text-3xl font-extrabold text-white">5</h3>
+                            <span class="text-xs font-semibold text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded-full">Live</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-2">Currently engaging defences</p>
+                    </div>
+
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Mitigated / Deceived</span>
+                            <div class="p-2.5 rounded-xl bg-emerald-500/10 text-emerald-500 border border-emerald-500/20">
+                                <i class="fa-solid fa-shield-check text-lg"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-baseline justify-between">
+                            <h3 id="metric-blocked-attacks" class="text-3xl font-extrabold text-white">7</h3>
+                            <span class="text-xs font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full">+40%</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-2">Trapped in honeypots & decoys</p>
+                    </div>
+
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">System Risk Score</span>
+                            <div class="p-2.5 rounded-xl bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                                <i class="fa-solid fa-gauge-high text-lg"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-baseline justify-between">
+                            <h3 class="text-3xl font-extrabold text-white">
+                                <span id="metric-risk-score">68</span> 
+                                <span class="text-sm font-normal text-slate-400">/ 100</span>
+                            </h3>
+                            <span id="metric-risk-badge" class="text-xs font-semibold text-red-400 bg-red-500/10 px-2.5 py-0.5 rounded-full border border-red-500/30">
+                                High Risk
+                            </span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-2">Autonomous posture active</p>
+                    </div>
+                </div>
+
+                <!-- Threat Map & AI Recommender Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Threat Map -->
+                    <div class="lg:col-span-2 bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 flex flex-col justify-between glow-card">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-earth-americas text-blue-400"></i> Threat Monitoring & Attack Ingress
+                            </h2>
+                            <div class="flex items-center space-x-3">
+                                <label class="flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
+                                    <input type="checkbox" id="auto-feed-toggle" onchange="toggleAutoFeed(this.checked)" class="rounded bg-cyber-950 border-cyber-700 text-blue-600">
+                                    <span>Auto-Stream (5s)</span>
+                                </label>
+                                <span class="bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-1 rounded-full text-xs text-emerald-400 flex items-center gap-1.5">
+                                    <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span> Live
+                                </span>
+                            </div>
+                        </div>
+
+                        <div class="relative w-full h-64 bg-gradient-to-b from-cyber-950 to-cyber-800 rounded-xl overflow-hidden border border-cyber-700/50 flex items-center justify-center">
+                            <div class="absolute inset-0 opacity-20 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:16px_16px]"></div>
+                            <svg class="absolute inset-0 w-full h-full opacity-35 pointer-events-none" viewBox="0 0 800 400">
+                                <path d="M150,120 Q200,80 300,100 T500,110 T700,90" fill="none" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="4 4"/>
+                                <path d="M100,250 Q300,300 500,220 T750,260" fill="none" stroke="#ef4444" stroke-width="1.5" stroke-dasharray="4 4"/>
+                                <path d="M220,330 Q400,280 580,310 T720,240" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 4"/>
+                            </svg>
+
+                            <div class="absolute top-14 left-1/4 animate-bounce">
+                                <span class="relative flex h-4 w-4">
+                                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                                  <span class="relative inline-flex rounded-full h-4 w-4 bg-red-500 border-2 border-white"></span>
+                                </span>
+                                <div class="absolute left-6 -top-2 bg-cyber-950/90 border border-red-500/40 text-[10px] px-2 py-0.5 rounded text-red-300 whitespace-nowrap shadow-md">
+                                    Brute Force (SSH)
+                                </div>
+                            </div>
+
+                            <div class="absolute top-28 left-2/3 animate-bounce">
+                                <span class="relative flex h-4 w-4">
+                                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                                  <span class="relative inline-flex rounded-full h-4 w-4 bg-amber-500 border-2 border-white"></span>
+                                </span>
+                                <div class="absolute left-6 -top-2 bg-cyber-950/90 border border-amber-500/40 text-[10px] px-2 py-0.5 rounded text-amber-300 whitespace-nowrap shadow-md">
+                                    C2 Beacon
+                                </div>
+                            </div>
+
+                            <div class="absolute bottom-3 left-3 right-3 bg-cyber-950/80 backdrop-blur-md p-3 rounded-lg border border-cyber-700/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+                                <span>Brute Force: <strong class="text-white">4</strong></span>
+                                <span>Recon Scan: <strong class="text-white">3</strong></span>
+                                <span>Data Access: <strong class="text-white">2</strong></span>
+                                <span>C2 Beacon: <strong class="text-white">2</strong></span>
+                                <span>Lateral Move: <strong class="text-white">1</strong></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- AI Recommendation -->
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 flex flex-col justify-between glow-card">
+                        <div>
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="text-base font-bold text-white flex items-center gap-2">
+                                    <i class="fa-solid fa-brain text-blue-400"></i> AI Defence Recommendations
+                                </h2>
+                                <span class="text-[11px] bg-blue-500/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded-full font-semibold">Autonomous</span>
+                            </div>
+
+                            <div id="ai-primary-recommendation" class="bg-gradient-to-br from-blue-950/60 to-cyber-800 border border-blue-500/40 rounded-xl p-4 mb-4">
+                                <div class="flex items-center justify-between mb-2">
+                                    <span class="text-[10px] uppercase font-bold tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded">Recommended</span>
+                                    <span id="ai-rec-confidence" class="text-xs text-blue-300 font-mono">Confidence: 94.8%</span>
+                                </div>
+                                <h3 id="ai-rec-title" class="text-sm font-bold text-white mb-1 flex items-center gap-2">
+                                    <i class="fa-solid fa-shield-cat text-blue-400"></i> Deploy Cyber Deception (Honeypot)
+                                </h3>
+                                <p id="ai-rec-desc" class="text-xs text-slate-300 mb-3 leading-relaxed">
+                                    The counterfactual engine detected high lateral risk. Deploying a deceptive honeypot traps attacker credentials without service disruption.
+                                </p>
+                                <button onclick="applyDefenceAction()" class="w-full py-2 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-semibold shadow-lg shadow-blue-600/30 transition cursor-pointer">
+                                    <i class="fa-solid fa-bolt mr-1"></i> Apply Defence
+                                </button>
+                            </div>
+
+                            <div id="counterfactual-list" class="space-y-2 text-xs">
+                                <div class="font-semibold text-slate-400 mb-1">Evaluated Alternatives</div>
+                                <div class="flex justify-between p-2.5 bg-cyber-950/60 rounded-xl border border-cyber-700/60">
+                                    <span>Deploy Honeypot</span>
+                                    <span class="text-emerald-400 font-mono font-bold">Score: 85.0</span>
+                                </div>
+                                <div class="flex justify-between p-2.5 bg-cyber-950/60 rounded-xl border border-cyber-700/60">
+                                    <span>Redirect to Decoy</span>
+                                    <span class="text-emerald-400 font-mono font-bold">Score: 78.5</span>
+                                </div>
+                                <div class="flex justify-between p-2.5 bg-cyber-950/60 rounded-xl border border-cyber-700/60">
+                                    <span>Block Source</span>
+                                    <span class="text-emerald-400 font-mono font-bold">Score: 72.0</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Ingress Table & Risk Gauge Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div class="lg:col-span-2 bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-base font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-table-list text-blue-400"></i> Live Attack Ingress & Decision Feed
+                            </h2>
+                            <span class="text-xs text-slate-400">Connected to Backend</span>
+                        </div>
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-xs">
+                                <thead class="bg-cyber-950 text-slate-400 uppercase tracking-wider border-b border-cyber-700">
+                                    <tr>
+                                        <th class="p-3">Time</th>
+                                        <th class="p-3">Source IP</th>
+                                        <th class="p-3">Attack Type</th>
+                                        <th class="p-3">ML Threat</th>
+                                        <th class="p-3">Action Decided</th>
+                                        <th class="p-3">Status</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="live-attack-tbody" class="divide-y divide-cyber-800 text-slate-300">
+                                    <tr class="hover:bg-cyber-800/50 transition">
+                                        <td class="p-3 flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-red-500"></span> 12:42</td>
+                                        <td class="p-3 font-mono text-blue-300">192.168.1.105</td>
+                                        <td class="p-3 font-semibold text-white">Brute Force</td>
+                                        <td class="p-3 text-red-400 font-bold">HIGH</td>
+                                        <td class="p-3 text-cyan-300">Deploy Honeypot</td>
+                                        <td class="p-3"><span class="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded font-medium">Active</span></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card flex flex-col justify-between">
+                        <h2 class="text-base font-bold text-white mb-2 flex items-center gap-2">
+                            <i class="fa-solid fa-triangle-exclamation text-blue-400"></i> Risk Score & Alerts
+                        </h2>
+                        <div class="flex flex-col items-center justify-center my-4">
+                            <div class="relative w-36 h-36 flex items-center justify-center">
+                                <svg class="w-36 h-36 transform -rotate-90" viewBox="0 0 120 120">
+                                    <circle cx="60" cy="60" r="50" stroke="#111c3a" stroke-width="10" fill="none"/>
+                                    <circle id="svg-risk-ring" cx="60" cy="60" r="50" stroke="#ef4444" stroke-width="10" stroke-linecap="round" fill="none" stroke-dasharray="314" stroke-dashoffset="100" class="radial-progress-circle"/>
+                                </svg>
+                                <div class="absolute flex flex-col items-center justify-center text-center">
+                                    <span id="gauge-risk-val" class="text-3xl font-extrabold text-white">68</span>
+                                    <span id="gauge-risk-label" class="text-[10px] font-bold text-red-400 uppercase tracking-wider">High Risk</span>
+                                </div>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-400 text-center">Random Forest ML detector evaluates risk profile dynamically.</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================= -->
+            <!-- TAB 2: THREAT MONITORING                                      -->
+            <!-- ============================================================= -->
+            <div id="tab-threats" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-cyber-700/60 pb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-radar text-cyan-400"></i> Threat Telemetry & Attack Ingress
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">Autonomous edge monitoring across 8 monitored ingress gateways.</p>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <span class="bg-emerald-500/10 border border-emerald-500/20 px-3 py-1 rounded-full text-xs text-emerald-400 flex items-center gap-1.5 font-medium">
+                            <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span> Inspection Engine Live
+                        </span>
+                        <button onclick="triggerBackendSimulation()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-md transition cursor-pointer">
+                            <i class="fa-solid fa-satellite-dish mr-1"></i> Scan Edge
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 4 KPI Cards -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Monitored Gateways</span>
+                        <div class="mt-2 text-2xl font-bold text-white flex items-center justify-between">
+                            <span>8 / 8</span>
+                            <span class="text-xs text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded font-semibold">Online</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-2">Zero packet drop detected</p>
+                    </div>
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Active Threat Vectors</span>
+                        <div class="mt-2 text-2xl font-bold text-amber-400 flex items-center justify-between">
+                            <span>4 Vectors</span>
+                            <span class="text-xs text-amber-400 bg-amber-500/10 px-2 py-0.5 rounded font-semibold">Engaged</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-2">SSH, C2, Recon, Lateral</p>
+                    </div>
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Detection Latency</span>
+                        <div class="mt-2 text-2xl font-bold text-cyan-400 flex items-center justify-between">
+                            <span>1.4 ms</span>
+                            <span class="text-xs text-cyan-400 bg-cyan-500/10 px-2 py-0.5 rounded font-semibold">Realtime</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-2">Random Forest Inference</p>
+                    </div>
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Deception Trapping</span>
+                        <div class="mt-2 text-2xl font-bold text-emerald-400 flex items-center justify-between">
+                            <span>100%</span>
+                            <span class="text-xs text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded font-semibold">Isolated</span>
+                        </div>
+                        <p class="text-[11px] text-slate-400 mt-2">Zero production compromise</p>
+                    </div>
+                </div>
+
+                <!-- Threat Ingress Canvas -->
+                <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-network-wired text-blue-400"></i> Real-Time Vector Visualization & Packet Flow
+                        </h3>
+                        <span class="text-xs text-slate-400">Live Ingress Topology</span>
+                    </div>
+                    <div class="relative w-full h-72 bg-gradient-to-b from-cyber-950 to-cyber-800 rounded-xl overflow-hidden border border-cyber-700/50 flex items-center justify-center">
+                        <div class="absolute inset-0 opacity-20 bg-[radial-gradient(#3b82f6_1px,transparent_1px)] [background-size:16px_16px]"></div>
+                        <svg class="absolute inset-0 w-full h-full opacity-40 pointer-events-none" viewBox="0 0 900 450">
+                            <path d="M100,200 Q300,100 500,180 T800,160" fill="none" stroke="#ef4444" stroke-width="2" stroke-dasharray="6 6"/>
+                            <path d="M120,320 Q350,380 550,280 T850,220" fill="none" stroke="#f59e0b" stroke-width="2" stroke-dasharray="6 6"/>
+                            <path d="M200,80 Q450,40 650,120 T850,100" fill="none" stroke="#3b82f6" stroke-width="2" stroke-dasharray="6 6"/>
+                        </svg>
+
+                        <div class="absolute top-20 left-1/4 animate-bounce">
+                            <span class="relative flex h-5 w-5">
+                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75"></span>
+                              <span class="relative inline-flex rounded-full h-5 w-5 bg-red-500 border-2 border-white"></span>
+                            </span>
+                            <div class="absolute left-7 -top-2 bg-cyber-950/95 border border-red-500/50 text-[11px] px-2.5 py-1 rounded-lg text-red-300 whitespace-nowrap shadow-xl">
+                                <strong>Brute Force:</strong> 192.168.1.105 &rarr; Port 22
+                            </div>
+                        </div>
+
+                        <div class="absolute top-40 left-3/5 animate-pulse">
+                            <span class="relative flex h-5 w-5">
+                              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
+                              <span class="relative inline-flex rounded-full h-5 w-5 bg-amber-500 border-2 border-white"></span>
+                            </span>
+                            <div class="absolute left-7 -top-2 bg-cyber-950/95 border border-amber-500/50 text-[11px] px-2.5 py-1 rounded-lg text-amber-300 whitespace-nowrap shadow-xl">
+                                <strong>C2 Beacon:</strong> 10.0.4.18 &rarr; Port 443
+                            </div>
+                        </div>
+
+                        <div class="absolute bottom-3 left-3 right-3 bg-cyber-950/85 backdrop-blur-md p-3 rounded-lg border border-cyber-700/80 flex flex-wrap items-center justify-between gap-3 text-xs">
+                            <span class="text-slate-300"><i class="fa-solid fa-shield-halved text-red-400 mr-1.5"></i>Ingress Port 22: <strong class="text-white">Active Decoy</strong></span>
+                            <span class="text-slate-300"><i class="fa-solid fa-shield-halved text-amber-400 mr-1.5"></i>Ingress Port 443: <strong class="text-white">Isolated Honeypot</strong></span>
+                            <span class="text-slate-300"><i class="fa-solid fa-shield-halved text-blue-400 mr-1.5"></i>Ingress Port 80: <strong class="text-white">Synthetic Response</strong></span>
+                            <span class="text-slate-300"><i class="fa-solid fa-shield-halved text-emerald-400 mr-1.5"></i>Ingress Port 3389: <strong class="text-white">Deceptive RDP</strong></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Signatures -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-list-check text-blue-400"></i> Active Detection Signatures
+                        </h3>
+                        <div class="space-y-2 text-xs">
+                            <div class="flex items-center justify-between p-2.5 bg-cyber-950/80 rounded-xl border border-cyber-700/50">
+                                <span class="font-mono text-red-300">SIG-SSH-004: SSH Dictionary Attack</span>
+                                <span class="px-2 py-0.5 bg-red-500/20 text-red-400 border border-red-500/30 rounded font-semibold">HIGH</span>
+                            </div>
+                            <div class="flex items-center justify-between p-2.5 bg-cyber-950/80 rounded-xl border border-cyber-700/50">
+                                <span class="font-mono text-amber-300">SIG-C2-019: Command & Control Beacon</span>
+                                <span class="px-2 py-0.5 bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded font-semibold">CRITICAL</span>
+                            </div>
+                            <div class="flex items-center justify-between p-2.5 bg-cyber-950/80 rounded-xl border border-cyber-700/50">
+                                <span class="font-mono text-blue-300">SIG-SCAN-012: Horizontal Port Sweep</span>
+                                <span class="px-2 py-0.5 bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded font-semibold">MEDIUM</span>
+                            </div>
+                            <div class="flex items-center justify-between p-2.5 bg-cyber-950/80 rounded-xl border border-cyber-700/50">
+                                <span class="font-mono text-purple-300">SIG-LAT-007: Kerberos Ticket Enumeration</span>
+                                <span class="px-2 py-0.5 bg-purple-500/20 text-purple-400 border border-purple-500/30 rounded font-semibold">HIGH</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-sliders text-blue-400"></i> Edge Inspection Controls
+                        </h3>
+                        <div class="space-y-3 text-xs">
+                            <div class="flex items-center justify-between p-3 bg-cyber-950/80 rounded-xl border border-cyber-700/50">
+                                <div>
+                                    <div class="font-semibold text-white">Auto-Stream Live Ingress</div>
+                                    <div class="text-slate-400 text-[11px]">Streams simulated threat traffic every 5s</div>
+                                </div>
+                                <button onclick="document.getElementById('auto-feed-toggle').click()" class="px-3 py-1.5 bg-cyber-800 hover:bg-cyber-700 text-cyan-300 border border-cyber-700 rounded-lg font-semibold cursor-pointer">Toggle Stream</button>
+                            </div>
+                            <div class="flex items-center justify-between p-3 bg-cyber-950/80 rounded-xl border border-cyber-700/50">
+                                <div>
+                                    <div class="font-semibold text-white">Inject Attack Scenario</div>
+                                    <div class="text-slate-400 text-[11px]">Sends live scenario into ML detector</div>
+                                </div>
+                                <button onclick="triggerBackendSimulation()" class="px-3.5 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg font-bold cursor-pointer">Simulate Ingress</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================= -->
+            <!-- TAB 3: AI DEFENCE RECOMMENDER                                 -->
+            <!-- ============================================================= -->
+            <div id="tab-recommendations" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-cyber-700/60 pb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-brain text-blue-400"></i> AI Defence Recommender & Autonomous Deception Engine
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">Multi-variable counterfactual decision engine evaluating utility trade-offs between deception and blocking.</p>
+                    </div>
+                    <span class="text-xs text-blue-300 bg-blue-500/20 border border-blue-500/30 px-3.5 py-1.5 rounded-full font-bold">
+                        Counterfactual Engine Active
+                    </span>
+                </div>
+
+                <!-- Primary Recommendation Hero Card -->
+                <div class="bg-gradient-to-br from-blue-950/70 via-cyber-900 to-cyber-800 border border-blue-500/50 rounded-2xl p-6 glow-card">
+                    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 mb-4">
+                        <div class="flex items-center gap-2.5">
+                            <span class="text-xs uppercase font-bold tracking-wider bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full">
+                                <i class="fa-solid fa-circle-check mr-1"></i> Autonomous Recommendation
+                            </span>
+                            <span id="rec-tab-confidence" class="text-xs text-blue-300 font-mono font-bold">Confidence: 94.8%</span>
+                        </div>
+                        <span class="text-xs text-slate-400 font-mono">Utility Score: 85.0</span>
+                    </div>
+
+                    <h3 id="rec-tab-title" class="text-xl font-extrabold text-white mb-2 flex items-center gap-2">
+                        <i class="fa-solid fa-shield-cat text-blue-400"></i> Deploy Cyber Deception (Honeypot)
+                    </h3>
+                    <p id="rec-tab-desc" class="text-sm text-slate-300 mb-6 leading-relaxed max-w-4xl">
+                        The counterfactual engine detected high lateral traversal probability. Deploying an isolated deceptive honeypot allows credential harvesting analysis while fully protecting production assets with zero downtime.
+                    </p>
+
+                    <div class="flex flex-wrap gap-3">
+                        <button onclick="applyDefenceAction()" class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-lg shadow-blue-600/30 active:scale-95 transition-all cursor-pointer flex items-center gap-2">
+                            <i class="fa-solid fa-bolt"></i> Deploy Selected Defence
+                        </button>
+                        <button onclick="triggerBackendSimulation()" class="px-5 py-2.5 bg-cyber-800 hover:bg-cyber-700 text-slate-300 border border-cyber-700 rounded-xl text-xs font-semibold active:scale-95 transition-all cursor-pointer flex items-center gap-2">
+                            <i class="fa-solid fa-rotate"></i> Simulate Alternative Scenario
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Deceptive Alternatives Grid -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-cyber-900/90 border border-blue-500/40 rounded-2xl p-4 glow-card flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[10px] font-bold text-blue-400 uppercase tracking-wider">Top Choice</span>
+                                <span class="text-xs font-bold text-emerald-400 font-mono">Score: 85.0</span>
+                            </div>
+                            <h4 class="text-sm font-bold text-white mb-1">Deploy Honeypot</h4>
+                            <p class="text-xs text-slate-400 leading-relaxed">Traps attacker inside containerized decoy; extracts adversary telemetry & TTPs.</p>
+                        </div>
+                        <span class="mt-3 text-[11px] text-emerald-400 font-medium"><i class="fa-solid fa-check mr-1"></i> Zero disruption</span>
+                    </div>
+
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-4 glow-card flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Alternative 1</span>
+                                <span class="text-xs font-bold text-emerald-400 font-mono">Score: 78.5</span>
+                            </div>
+                            <h4 class="text-sm font-bold text-white mb-1">Redirect to Decoy</h4>
+                            <p class="text-xs text-slate-400 leading-relaxed">Dynamic SDN route reroute to synthetic shadow environment.</p>
+                        </div>
+                        <span class="mt-3 text-[11px] text-blue-400 font-medium"><i class="fa-solid fa-arrows-split-up-and-left mr-1"></i> High deception</span>
+                    </div>
+
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-4 glow-card flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Alternative 2</span>
+                                <span class="text-xs font-bold text-emerald-400 font-mono">Score: 72.0</span>
+                            </div>
+                            <h4 class="text-sm font-bold text-white mb-1">Block Source IP</h4>
+                            <p class="text-xs text-slate-400 leading-relaxed">Edge packet filter drop at ingress firewall; alerts attacker to defensive posture.</p>
+                        </div>
+                        <span class="mt-3 text-[11px] text-amber-400 font-medium"><i class="fa-solid fa-ban mr-1"></i> Traditional blocking</span>
+                    </div>
+
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-4 glow-card flex flex-col justify-between">
+                        <div>
+                            <div class="flex items-center justify-between mb-2">
+                                <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Alternative 3</span>
+                                <span class="text-xs font-bold text-slate-400 font-mono">Score: 45.0</span>
+                            </div>
+                            <h4 class="text-sm font-bold text-white mb-1">Passive Monitor</h4>
+                            <p class="text-xs text-slate-400 leading-relaxed">Silent packet recording without active intervention or deception.</p>
+                        </div>
+                        <span class="mt-3 text-[11px] text-slate-400 font-medium"><i class="fa-solid fa-eye mr-1"></i> Observation only</span>
+                    </div>
+                </div>
+
+                <!-- 6-Stage Autonomous Pipeline -->
+                <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-6 glow-card">
+                    <h3 class="text-base font-bold text-white mb-4 flex items-center gap-2">
+                        <i class="fa-solid fa-diagram-project text-blue-400"></i> Autonomous Counterfactual Decision Pipeline
+                    </h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3">
+                        <div class="bg-cyber-950 p-4 rounded-xl border border-cyber-700/60 text-xs">
+                            <span class="text-cyan-400 font-bold block mb-1">Stage 1</span>
+                            <span class="text-white font-semibold">Security Event</span>
+                            <p class="text-slate-400 mt-1 text-[11px]">Ingress traffic ingestion from edge ports.</p>
+                        </div>
+                        <div class="bg-cyber-950 p-4 rounded-xl border border-cyber-700/60 text-xs">
+                            <span class="text-cyan-400 font-bold block mb-1">Stage 2</span>
+                            <span class="text-white font-semibold">Feature Extraction</span>
+                            <p class="text-slate-400 mt-1 text-[11px]">8 attributes normalized for ML classifier.</p>
+                        </div>
+                        <div class="bg-cyber-950 p-4 rounded-xl border border-cyber-700/60 text-xs">
+                            <span class="text-cyan-400 font-bold block mb-1">Stage 3</span>
+                            <span class="text-white font-semibold">ML Prediction</span>
+                            <p class="text-slate-400 mt-1 text-[11px]">Random Forest threat score & classification.</p>
+                        </div>
+                        <div class="bg-cyber-950 p-4 rounded-xl border border-cyber-700/60 text-xs">
+                            <span class="text-cyan-400 font-bold block mb-1">Stage 4</span>
+                            <span class="text-white font-semibold">Counterfactuals</span>
+                            <p class="text-slate-400 mt-1 text-[11px]">Evaluates what-if utility for deception actions.</p>
+                        </div>
+                        <div class="bg-cyber-950 p-4 rounded-xl border border-cyber-700/60 text-xs">
+                            <span class="text-cyan-400 font-bold block mb-1">Stage 5</span>
+                            <span class="text-white font-semibold">Mitigation</span>
+                            <p class="text-slate-400 mt-1 text-[11px]">Automated honeypot or decoy deployment.</p>
+                        </div>
+                        <div class="bg-cyber-950 p-4 rounded-xl border border-cyber-700/60 text-xs">
+                            <span class="text-cyan-400 font-bold block mb-1">Stage 6</span>
+                            <span class="text-white font-semibold">Audit Feedback</span>
+                            <p class="text-slate-400 mt-1 text-[11px]">Outcome simulated and persisted to database.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================= -->
+            <!-- TAB 4: ATTACK ANALYTICS                                       -->
+            <!-- ============================================================= -->
+            <div id="tab-analytics" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-cyber-700/60 pb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-chart-line text-blue-400"></i> Attack Analytics & Threat Vector Scoring
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">Quantitative threat distribution and mitigation efficacy computed across security events.</p>
+                    </div>
+                    <button onclick="renderAnalyticsCharts()" class="px-4 py-1.5 bg-cyber-800 hover:bg-cyber-700 text-cyan-300 border border-cyber-700 rounded-xl text-xs font-bold transition cursor-pointer">
+                        <i class="fa-solid fa-arrows-rotate mr-1"></i> Refresh Charts
+                    </button>
+                </div>
+
+                <!-- 4 KPI Metrics -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Analyzed Threats</span>
+                        <div id="analytics-total-threats" class="mt-2 text-3xl font-extrabold text-white">12</div>
+                        <p class="text-[11px] text-slate-400 mt-2">Continuously growing dataset</p>
+                    </div>
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Deception Success Ratio</span>
+                        <div class="mt-2 text-3xl font-extrabold text-emerald-400">88.4%</div>
+                        <p class="text-[11px] text-slate-400 mt-2">Attacker successfully trapped</p>
+                    </div>
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Mean Mitigation Time</span>
+                        <div class="mt-2 text-3xl font-extrabold text-cyan-400">1.4s</div>
+                        <p class="text-[11px] text-slate-400 mt-2">Autonomous response delay</p>
+                    </div>
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Model Accuracy</span>
+                        <div class="mt-2 text-3xl font-extrabold text-blue-400">98.6%</div>
+                        <p class="text-[11px] text-slate-400 mt-2">Random Forest cross-val</p>
+                    </div>
+                </div>
+
+                <!-- Charts Row -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-chart-pie text-blue-400"></i> Attack Vector Breakdown
+                            </h3>
+                            <span class="text-xs text-slate-400 font-mono">By Event Classification</span>
+                        </div>
+                        <div class="relative h-64 flex items-center justify-center">
+                            <canvas id="chart-vector-distribution"></canvas>
+                        </div>
+                    </div>
+
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card flex flex-col justify-between">
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-sm font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-chart-area text-blue-400"></i> Risk Trajectory (Before vs After Deception)
+                            </h3>
+                            <span class="text-xs text-slate-400 font-mono">Historical Trend</span>
+                        </div>
+                        <div class="relative h-64 flex items-center justify-center">
+                            <canvas id="chart-risk-trend"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Attack Vector Severity Matrix Table -->
+                <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                    <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-table text-blue-400"></i> Threat Vector Severity Matrix
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-cyber-950 text-slate-400 uppercase tracking-wider border-b border-cyber-700">
+                                <tr>
+                                    <th class="p-3">Attack Vector</th>
+                                    <th class="p-3">Target Service</th>
+                                    <th class="p-3">ML Threat Severity</th>
+                                    <th class="p-3">Optimal Deception Action</th>
+                                    <th class="p-3">Risk Reduction</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-cyber-800 text-slate-300">
+                                <tr class="hover:bg-cyber-800/40">
+                                    <td class="p-3 font-semibold text-white">Brute Force</td>
+                                    <td class="p-3 font-mono text-blue-300">Port 22 (SSH)</td>
+                                    <td class="p-3 text-red-400 font-bold">HIGH (85%)</td>
+                                    <td class="p-3 text-cyan-300">Deploy Honeypot Container</td>
+                                    <td class="p-3 text-emerald-400 font-mono font-bold">-45%</td>
+                                </tr>
+                                <tr class="hover:bg-cyber-800/40">
+                                    <td class="p-3 font-semibold text-white">C2 Beaconing</td>
+                                    <td class="p-3 font-mono text-blue-300">Port 443 (HTTPS)</td>
+                                    <td class="p-3 text-amber-400 font-bold">CRITICAL (92%)</td>
+                                    <td class="p-3 text-cyan-300">Redirect to Decoy Proxy</td>
+                                    <td class="p-3 text-emerald-400 font-mono font-bold">-38%</td>
+                                </tr>
+                                <tr class="hover:bg-cyber-800/40">
+                                    <td class="p-3 font-semibold text-white">Recon Port Scan</td>
+                                    <td class="p-3 font-mono text-blue-300">Subnet All</td>
+                                    <td class="p-3 text-blue-400 font-bold">MEDIUM (58%)</td>
+                                    <td class="p-3 text-cyan-300">Synthetic Port Emulation</td>
+                                    <td class="p-3 text-emerald-400 font-mono font-bold">-30%</td>
+                                </tr>
+                                <tr class="hover:bg-cyber-800/40">
+                                    <td class="p-3 font-semibold text-white">Data Access Exfil</td>
+                                    <td class="p-3 font-mono text-blue-300">Port 5432 (PostgreSQL)</td>
+                                    <td class="p-3 text-red-400 font-bold">CRITICAL (96%)</td>
+                                    <td class="p-3 text-cyan-300">Canary Database Honeytoken</td>
+                                    <td class="p-3 text-emerald-400 font-mono font-bold">-52%</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================= -->
+            <!-- TAB 5: COUNTERFACTUAL COMPARE                                 -->
+            <!-- ============================================================= -->
+            <div id="tab-counterfactual" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-cyber-700/60 pb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-shuffle text-blue-400"></i> Counterfactual Decision Matrix & What-If Comparison
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">Mathematical comparison demonstrating why Cyber Deception outperforms traditional blocking across security dimensions.</p>
+                    </div>
+                    <button onclick="triggerBackendSimulation()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-md transition cursor-pointer">
+                        <i class="fa-solid fa-bolt mr-1"></i> Run Matrix Simulation
+                    </button>
+                </div>
+
+                <!-- Theory / Methodology Banner -->
+                <div class="bg-gradient-to-r from-cyber-900 to-cyber-800 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                    <h3 class="text-sm font-bold text-cyan-300 mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-lightbulb"></i> Counterfactual Philosophy in Cyber Defence
+                    </h3>
+                    <p class="text-xs text-slate-300 leading-relaxed">
+                        When an attacker targets a network, traditional firewalls <em>block</em> the source IP. This signals to the adversary that they have been detected, causing them to rotate IPs and shift to more stealthy attack vectors. Under the <strong>Counterfactual Decision Framework</strong>, the engine simulates <em>what would happen</em> if the attacker is deceived instead of blocked: by isolating them inside high-interaction honeypots, defenders capture malware payloads, credentials, and command structures without tipping off the adversary.
+                    </p>
+                </div>
+
+                <!-- Multi-Variable Decision Matrix Table -->
+                <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                    <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                        <i class="fa-solid fa-table-cells text-blue-400"></i> Multi-Dimensional Tradeoff Comparison
+                    </h3>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-cyber-950 text-slate-400 uppercase tracking-wider border-b border-cyber-700">
+                                <tr>
+                                    <th class="p-3">Defensive Strategy</th>
+                                    <th class="p-3">Action Paradigm</th>
+                                    <th class="p-3">Cost Overhead</th>
+                                    <th class="p-3">Latency Delta</th>
+                                    <th class="p-3">Risk Reduction</th>
+                                    <th class="p-3">Deception Score</th>
+                                    <th class="p-3">Utility Score</th>
+                                    <th class="p-3">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-cyber-800 text-slate-300">
+                                <tr class="bg-blue-950/20 hover:bg-cyber-800/50 transition">
+                                    <td class="p-3 font-bold text-white flex items-center gap-2">
+                                        <i class="fa-solid fa-star text-amber-400"></i> Deploy Cyber Honeypot
+                                    </td>
+                                    <td class="p-3"><span class="px-2 py-0.5 bg-blue-500/20 text-blue-300 rounded font-semibold">Deception</span></td>
+                                    <td class="p-3 text-emerald-400 font-semibold">Low (Containerized)</td>
+                                    <td class="p-3 font-mono text-cyan-300">+4 ms</td>
+                                    <td class="p-3 font-mono text-emerald-400 font-bold">-45%</td>
+                                    <td class="p-3 font-mono text-emerald-400 font-bold">92 / 100</td>
+                                    <td class="p-3 font-mono text-emerald-400 text-sm font-extrabold">85.0</td>
+                                    <td class="p-3"><span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full font-bold">RECOMMENDED</span></td>
+                                </tr>
+                                <tr class="hover:bg-cyber-800/40 transition">
+                                    <td class="p-3 font-bold text-white">Redirect to Decoy Network</td>
+                                    <td class="p-3"><span class="px-2 py-0.5 bg-purple-500/20 text-purple-300 rounded font-semibold">Deception</span></td>
+                                    <td class="p-3 text-amber-400 font-semibold">Medium (SDN Rule)</td>
+                                    <td class="p-3 font-mono text-cyan-300">+12 ms</td>
+                                    <td class="p-3 font-mono text-emerald-400 font-bold">-38%</td>
+                                    <td class="p-3 font-mono text-emerald-400 font-bold">84 / 100</td>
+                                    <td class="p-3 font-mono text-blue-300 text-sm font-bold">78.5</td>
+                                    <td class="p-3"><span class="px-2.5 py-1 bg-blue-500/20 text-blue-400 border border-blue-500/30 rounded-full font-medium">VIABLE</span></td>
+                                </tr>
+                                <tr class="hover:bg-cyber-800/40 transition">
+                                    <td class="p-3 font-bold text-white">Block Source IP (Firewall)</td>
+                                    <td class="p-3"><span class="px-2 py-0.5 bg-red-500/20 text-red-300 rounded font-semibold">Mitigation</span></td>
+                                    <td class="p-3 text-emerald-400 font-semibold">Low (Static Rule)</td>
+                                    <td class="p-3 font-mono text-cyan-300">+1 ms</td>
+                                    <td class="p-3 font-mono text-emerald-400 font-bold">-25%</td>
+                                    <td class="p-3 font-mono text-red-400 font-bold">10 / 100</td>
+                                    <td class="p-3 font-mono text-amber-300 text-sm font-bold">72.0</td>
+                                    <td class="p-3"><span class="px-2.5 py-1 bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-full font-medium">FALLBACK</span></td>
+                                </tr>
+                                <tr class="hover:bg-cyber-800/40 transition">
+                                    <td class="p-3 font-bold text-slate-400">Passive Monitor & Trace</td>
+                                    <td class="p-3"><span class="px-2 py-0.5 bg-slate-500/20 text-slate-300 rounded font-semibold">Observation</span></td>
+                                    <td class="p-3 text-emerald-400 font-semibold">Zero</td>
+                                    <td class="p-3 font-mono text-cyan-300">0 ms</td>
+                                    <td class="p-3 font-mono text-slate-400 font-bold">-5%</td>
+                                    <td class="p-3 font-mono text-slate-400 font-bold">15 / 100</td>
+                                    <td class="p-3 font-mono text-slate-400 text-sm font-bold">45.0</td>
+                                    <td class="p-3"><span class="px-2.5 py-1 bg-slate-500/20 text-slate-400 border border-slate-500/30 rounded-full font-medium">PASSIVE</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Interactive Scenario Comparison -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                        <span class="text-xs font-bold text-red-400 uppercase tracking-wider">Scenario A: Traditional Firewall Block</span>
+                        <h4 class="text-base font-bold text-white mt-1 mb-2">Hard Drop on Edge Ingress</h4>
+                        <ul class="space-y-2 text-xs text-slate-300">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-xmark text-red-400"></i> Attacker alerted immediately; rotates proxy IP.</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-xmark text-red-400"></i> Zero intelligence gathered on attacker tools/credentials.</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Instant single connection termination.</li>
+                        </ul>
+                    </div>
+
+                    <div class="bg-cyber-900/90 border border-blue-500/40 rounded-2xl p-5 glow-card">
+                        <span class="text-xs font-bold text-cyan-400 uppercase tracking-wider">Scenario B: Autonomous Honeypot Deception</span>
+                        <h4 class="text-base font-bold text-white mt-1 mb-2">Deceptive Containment & Telemetry Capture</h4>
+                        <ul class="space-y-2 text-xs text-slate-300">
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Attacker spends hours probing dummy systems.</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> All commands, keystrokes, and scripts logged.</li>
+                            <li class="flex items-center gap-2"><i class="fa-solid fa-check text-emerald-400"></i> Production infrastructure 100% untouched.</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================================= -->
+            <!-- TAB 6: ATTACK LOGS                                            -->
+            <!-- ============================================================= -->
+            <div id="tab-logs" class="hidden space-y-6">
+                <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-cyber-700/60 pb-4">
+                    <div>
+                        <h2 class="text-xl font-extrabold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-file-shield text-blue-400"></i> Attack Audit Logs & Historical Records
+                        </h2>
+                        <p class="text-xs text-slate-400 mt-1">Live synchronized event trail merging in-memory simulation telemetry and database records.</p>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <button onclick="downloadLogsCSV()" class="px-3.5 py-1.5 bg-cyber-800 hover:bg-cyber-700 text-emerald-400 border border-emerald-500/30 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-csv"></i> Export CSV
+                        </button>
+                        <button onclick="loadLogsFromBackend(); showToast('Logs refreshed from backend');" class="px-3.5 py-1.5 bg-cyber-800 hover:bg-cyber-700 text-cyan-300 border border-cyber-700 rounded-xl text-xs font-bold transition cursor-pointer flex items-center gap-1.5">
+                            <i class="fa-solid fa-arrows-rotate"></i> Refresh Logs
+                        </button>
+                        <button onclick="triggerBackendSimulation()" class="px-4 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-xl text-xs font-bold shadow-md transition cursor-pointer flex items-center gap-1.5">
+                            <i class="fa-solid fa-plus"></i> Simulate Event
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Search and Filter Bar -->
+                <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-4 glow-card flex flex-col md:flex-row items-center justify-between gap-3">
+                    <div class="relative w-full md:w-96">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-400 text-xs"></i>
+                        <input type="text" id="audit-search-input" oninput="filterAuditLogs(this.value)" placeholder="Search by IP, attack type, or status..." class="w-full bg-cyber-950 border border-cyber-700/60 rounded-xl pl-9 pr-4 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition">
+                    </div>
+                    <!-- Filter Pills -->
+                    <div class="flex flex-wrap items-center gap-1.5 w-full md:w-auto">
+                        <button onclick="setFilterType('')" class="log-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-600 text-white transition cursor-pointer" data-filter="">All</button>
+                        <button onclick="setFilterType('Brute Force')" class="log-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 bg-cyber-950 hover:text-white border border-cyber-700/60 transition cursor-pointer" data-filter="Brute Force">Brute Force</button>
+                        <button onclick="setFilterType('C2')" class="log-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 bg-cyber-950 hover:text-white border border-cyber-700/60 transition cursor-pointer" data-filter="C2">C2 Beacon</button>
+                        <button onclick="setFilterType('Recon')" class="log-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 bg-cyber-950 hover:text-white border border-cyber-700/60 transition cursor-pointer" data-filter="Recon">Recon Scan</button>
+                        <button onclick="setFilterType('Data Access')" class="log-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 bg-cyber-950 hover:text-white border border-cyber-700/60 transition cursor-pointer" data-filter="Data Access">Data Access</button>
+                    </div>
+                    <div class="flex items-center space-x-2 w-full md:w-auto justify-end">
+                        <span class="text-xs text-slate-400">Total Recorded:</span>
+                        <span id="audit-logs-count" class="text-xs font-mono font-bold text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">Loading...</span>
+                    </div>
+                </div>
+
+                <!-- Full-Width Attack Audit Log Table -->
+                <div class="bg-cyber-900/90 border border-cyber-700/80 rounded-2xl p-5 glow-card">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs">
+                            <thead class="bg-cyber-950 text-slate-400 uppercase tracking-wider border-b border-cyber-700 font-bold">
+                                <tr>
+                                    <th class="p-3.5"># ID</th>
+                                    <th class="p-3.5">Timestamp</th>
+                                    <th class="p-3.5">Source IP</th>
+                                    <th class="p-3.5">Target Port</th>
+                                    <th class="p-3.5">Attack Type</th>
+                                    <th class="p-3.5">Action Decided</th>
+                                    <th class="p-3.5">Defence Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="audit-log-tbody" class="divide-y divide-cyber-800 text-slate-300">
+                                <tr><td colspan="7" class="p-4 text-center text-slate-500">Connecting to Python audit backend...</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer -->
+            <footer class="pt-6 pb-2 text-center text-xs text-slate-500 border-t border-cyber-800 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <div>AI-Based Counterfactual Defence Decision Framework &copy; 2025-2026</div>
+                <div>Dashboard 1 &amp; 2 Synchronized &bull; Python Backend &amp; HTML Integrated</div>
+            </footer>
+        </main>
+    </div>
+
+    <!-- ========================================================================= -->
+    <!-- JavaScript Application Logic & Backend Integration                        -->
+    <!-- ========================================================================= -->
+    <script>
+        // Bulletproof API_BASE resolution
+        let API_BASE = window.location.origin;
+        if (!API_BASE || API_BASE === 'null' || API_BASE.startsWith('file') || !API_BASE.includes(':')) {
+            API_BASE = "http://127.0.0.1:8000";
+        }
+
+        let totalThreats = 12;
+        let activeAttacks = 5;
+        let blockedAttacks = 7;
+        let currentRiskScore = 68;
+        let currentRecommendedAction = "Deploy Honeypot";
+        let autoFeedTimer = null;
+        let cachedLogs = [];
+        let currentActiveFilter = '';
+        let vectorChartInstance = null;
+        let riskChartInstance = null;
+
+        // Synchronized Clock
+        setInterval(() => {
+            const now = new Date();
+            const el = document.getElementById('live-clock');
+            if (el) el.textContent = now.toTimeString().split(' ')[0];
+        }, 1000);
+
+        // ── switchDashboard: Switch between Dashboard 1 and Dashboard 2 ───────
+        function switchDashboard(dashNum) {
+            const d1 = document.getElementById('dashboard-1-container');
+            const d2 = document.getElementById('dashboard-2-container');
+            const b1 = document.getElementById('btn-dash-1');
+            const b2 = document.getElementById('btn-dash-2');
+
+            if (dashNum === 1) {
+                d1.classList.remove('hidden');
+                d1.classList.add('flex', 'flex-col');
+                d2.classList.add('hidden');
+                d2.classList.remove('flex');
+
+                b1.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-cyan-500 text-slate-950 shadow-md shadow-cyan-500/30 transition-all cursor-pointer flex items-center gap-1.5';
+                b2.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all cursor-pointer flex items-center gap-1.5';
+                showToast('Switched to Dashboard 1 (Phase 1 AEGIS-DECEPTION)');
+            } else {
+                d1.classList.add('hidden');
+                d1.classList.remove('flex', 'flex-col');
+                d2.classList.remove('hidden');
+                d2.classList.add('flex');
+
+                b2.className = 'px-3.5 py-1.5 rounded-lg text-xs font-bold bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-500/30 transition-all cursor-pointer flex items-center gap-1.5';
+                b1.className = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-white transition-all cursor-pointer flex items-center gap-1.5';
+                showToast('Switched to Dashboard 2 (SOC Pro)');
+            }
+        }
+
+        // ── switchTab: sidebar navigation inside Dashboard 2 ─────────────────
+        function switchTab(tabId, btn, evt) {
+            if (evt && evt.preventDefault) evt.preventDefault();
+
+            const validTabs = ['dashboard', 'threats', 'recommendations', 'analytics', 'counterfactual', 'logs'];
+            validTabs.forEach(t => {
+                const el = document.getElementById('tab-' + t);
+                if (el) el.classList.add('hidden');
+            });
+
+            const target = document.getElementById('tab-' + tabId);
+            if (target) {
+                target.classList.remove('hidden');
+            }
+
+            // Update sidebar nav items styling
+            const d2 = document.getElementById('dashboard-2-container');
+            if (d2) {
+                d2.querySelectorAll('.nav-item').forEach(b => {
+                    b.className = 'nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold text-slate-400 hover:text-white hover:bg-cyber-800 transition-all cursor-pointer';
+                });
+            }
+
+            if (!btn) {
+                btn = document.querySelector(`.nav-item[href="#${tabId}"]`) || document.querySelector(`.nav-item[onclick*="'${tabId}'"]`);
+            }
+            if (btn) {
+                btn.className = 'nav-item flex items-center space-x-3 px-3 py-2.5 rounded-xl text-xs font-semibold bg-blue-600/20 text-blue-400 border border-blue-500/40 shadow-sm transition-all cursor-pointer';
+            }
+
+            // Update URL hash without jumping
+            if (history.pushState) {
+                history.pushState(null, null, '#' + tabId);
+            } else {
+                window.location.hash = '#' + tabId;
+            }
+
+            // Specific tab initialization hooks
+            if (tabId === 'analytics') {
+                setTimeout(renderAnalyticsCharts, 50);
+            } else if (tabId === 'logs') {
+                loadLogsFromBackend();
+            }
+        }
+
+        // ── Toast notifications ───────────────────────────────────────────────
+        function showToast(msg, type = 'success') {
+            const c = document.getElementById('toast-container');
+            if (!c) return;
+            const el = document.createElement('div');
+            const bg = type === 'success' 
+                ? 'bg-cyber-900/95 border-emerald-500/50 text-emerald-200' 
+                : 'bg-cyber-900/95 border-red-500/50 text-red-200';
+            el.className = 'flex items-center space-x-2.5 px-4 py-3 rounded-2xl border ' + bg + ' shadow-2xl text-xs font-semibold backdrop-blur-xl transition-all duration-300 pointer-events-auto';
+            el.innerHTML = '<span class="text-sm">' + (type === 'success' ? '🛡️' : '⚠️') + '</span><span>' + msg + '</span>';
+            c.appendChild(el);
+            setTimeout(() => {
+                el.classList.add('opacity-0', 'translate-x-4');
+                setTimeout(() => el.remove(), 300);
+            }, 3500);
+        }
+
+        // ── API health check ──────────────────────────────────────────────────
+        async function checkBackendHealth() {
+            const badge     = document.getElementById('api-status-badge');
+            const statusTxt = document.getElementById('api-status-text');
+            const d1Status  = document.getElementById('dash1-api-status');
+            const pingDot   = document.getElementById('api-ping-dot');
+            const solidDot  = document.getElementById('api-solid-dot');
+
+            try {
+                const res = await fetch(API_BASE + '/health', { signal: AbortSignal.timeout(3500) });
+                if (!res.ok) throw new Error('status not ok');
+                const data = await res.json();
+
+                if (badge)     { badge.classList.remove('hidden'); badge.classList.add('flex'); }
+                if (statusTxt) { statusTxt.textContent = 'Python: Connected'; statusTxt.className = 'font-semibold text-emerald-400'; }
+                if (d1Status)  { d1Status.textContent = 'healthy'; d1Status.className = 'mt-3 text-2xl font-bold text-emerald-400'; }
+                if (pingDot)   pingDot.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75';
+                if (solidDot)  solidDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-emerald-500';
+            } catch (err) {
+                if (badge)     { badge.classList.remove('hidden'); badge.classList.add('flex'); }
+                if (statusTxt) { statusTxt.textContent = 'Python: Offline'; statusTxt.className = 'font-semibold text-red-400'; }
+                if (d1Status)  { d1Status.textContent = 'offline'; d1Status.className = 'mt-3 text-2xl font-bold text-red-400'; }
+                if (pingDot)   pingDot.className = 'animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75';
+                if (solidDot)  solidDot.className = 'relative inline-flex rounded-full h-2.5 w-2.5 bg-red-500';
+            }
+        }
+
+        // ── Load live stats from /api/stats ───────────────────────────────────
+        async function loadStatsFromBackend() {
+            try {
+                const res = await fetch(API_BASE + '/api/stats', { signal: AbortSignal.timeout(3500) });
+                if (!res.ok) return;
+                const data = await res.json();
+
+                totalThreats      = data.total_threats   || totalThreats;
+                activeAttacks     = data.active_attacks  || activeAttacks;
+                blockedAttacks    = data.blocked_attacks || blockedAttacks;
+                currentRiskScore  = Math.round(data.current_risk || currentRiskScore);
+
+                updateMetricsUI();
+            } catch(e) {
+                updateMetricsUI();
+            }
+        }
+
+        function updateMetricsUI() {
+            setText('metric-total-threats', totalThreats);
+            setText('analytics-total-threats', totalThreats);
+            setText('metric-active-attacks', activeAttacks);
+            setText('metric-blocked-attacks', blockedAttacks);
+            setText('metric-risk-score', currentRiskScore);
+            setText('gauge-risk-val', currentRiskScore);
+            setText('dash1-risk', currentRiskScore + '/100');
+
+            const riskLabel = currentRiskScore >= 80 ? 'Critical' : currentRiskScore >= 60 ? 'High Risk' : currentRiskScore >= 30 ? 'Medium' : 'Low Risk';
+            const riskCls   = currentRiskScore >= 80 ? 'text-red-400 bg-red-500/10 border-red-500/30 border'
+                            : currentRiskScore >= 60 ? 'text-amber-400 bg-amber-500/10 border-amber-500/30 border'
+                            : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30 border';
+
+            const badge = document.getElementById('metric-risk-badge');
+            if (badge) { badge.textContent = riskLabel; badge.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full ' + riskCls; }
+            setText('gauge-risk-label', riskLabel);
+
+            // Update SVG Radial Progress Ring
+            const ring = document.getElementById('svg-risk-ring');
+            if (ring) {
+                const circumference = 314;
+                const offset = circumference - (currentRiskScore / 100) * circumference;
+                ring.style.strokeDashoffset = offset;
+                ring.setAttribute('stroke', currentRiskScore >= 70 ? '#ef4444' : currentRiskScore >= 40 ? '#f59e0b' : '#10b981');
+            }
+        }
+
+        // ── Load logs from /api/logs into both tables ─────────────────────────
+        async function loadLogsFromBackend() {
+            try {
+                const res = await fetch(API_BASE + '/api/logs', { signal: AbortSignal.timeout(3500) });
+                if (!res.ok) throw new Error('logs fetch failed');
+                const data = await res.json();
+                cachedLogs = data.logs || [];
+
+                setText('audit-logs-count', cachedLogs.length + ' Events');
+
+                // 1. Populate Dashboard 2 live ingress table
+                const tbody = document.getElementById('live-attack-tbody');
+                if (tbody && cachedLogs.length > 0) {
+                    tbody.innerHTML = cachedLogs.slice(0, 6).map(log => `
+                        <tr class="hover:bg-cyber-800/50 transition">
+                            <td class="p-3 flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-red-500"></span> ${log.time ? log.time.split(' ').pop() : '--:--'}</td>
+                            <td class="p-3 font-mono text-blue-300 font-semibold">${log.ip || '&mdash;'}</td>
+                            <td class="p-3 font-semibold text-white">${log.type || '&mdash;'}</td>
+                            <td class="p-3 text-red-400 font-bold">HIGH</td>
+                            <td class="p-3 text-cyan-300 font-medium">${log.details ? log.details.split('.')[0] : (log.type || 'Deploy Honeypot')}</td>
+                            <td class="p-3"><span class="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded font-medium">${log.status || 'Active'}</span></td>
+                        </tr>`).join('');
+                }
+
+                // 2. Populate Attack Logs tab table
+                renderAuditLogsTable(cachedLogs);
+            } catch(e) {
+                if (cachedLogs.length === 0) {
+                    // Populate initial fallback logs so table is never stuck empty
+                    cachedLogs = [
+                        { id: 1, time: "2026-10-27 12:42", ip: "192.168.1.105", target: "port 22", type: "Brute Force", status: "ATTACKER_DECEIVED", details: "Engaged with Honeypot Node Alpha" },
+                        { id: 2, time: "2026-10-27 12:37", ip: "103.21.45.67", target: "port 443", type: "C2 Beacon", status: "REDIRECTED", details: "Traffic diverted to Virtual Decoy" },
+                        { id: 3, time: "2026-10-27 12:31", ip: "192.168.1.45", target: "port 80", type: "Lateral Move", status: "ISOLATED", details: "Host session contained in sandbox" },
+                        { id: 4, time: "2026-10-27 12:20", ip: "172.16.0.42", target: "port 5432", type: "Data Access", status: "TRAPPED", details: "Canary token triggered alert" },
+                        { id: 5, time: "2026-10-27 12:15", ip: "192.168.1.88", target: "port 80", type: "Recon Scan", status: "EMULATED", details: "Synthetic ports returned dummy banners" }
+                    ];
+                }
+                setText('audit-logs-count', cachedLogs.length + ' Events');
+                renderAuditLogsTable(cachedLogs);
+            }
+        }
+
+        function renderAuditLogsTable(logs) {
+            const auditTbody = document.getElementById('audit-log-tbody');
+            if (!auditTbody) return;
+
+            let displayLogs = logs;
+            if (currentActiveFilter) {
+                displayLogs = displayLogs.filter(l => (l.type && l.type.toLowerCase().includes(currentActiveFilter.toLowerCase())));
+            }
+
+            if (displayLogs.length === 0) {
+                auditTbody.innerHTML = '<tr><td colspan="7" class="p-6 text-center text-slate-500 font-medium">No matching audit events found.</td></tr>';
+                return;
+            }
+
+            auditTbody.innerHTML = displayLogs.map((log, i) => `
+                <tr class="hover:bg-cyber-800/50 transition">
+                    <td class="p-3.5 font-mono text-slate-400 font-semibold">${log.id || (i + 1)}</td>
+                    <td class="p-3.5 font-mono text-slate-300 text-[11px]">${log.time || '&mdash;'}</td>
+                    <td class="p-3.5 font-mono text-cyan-300 font-bold">${log.ip || '&mdash;'}</td>
+                    <td class="p-3.5 font-mono text-slate-300">${log.target || '&mdash;'}</td>
+                    <td class="p-3.5 font-semibold text-white">${log.type || '&mdash;'}</td>
+                    <td class="p-3.5 text-cyan-300 font-medium">${log.details ? log.details.substring(0, 42) + '...' : 'Deploy Honeypot'}</td>
+                    <td class="p-3.5"><span class="px-2.5 py-1 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded-full font-semibold text-[11px]">${log.status || 'Active'}</span></td>
+                </tr>`).join('');
+        }
+
+        function setFilterType(type) {
+            currentActiveFilter = type;
+            document.querySelectorAll('.log-filter-btn').forEach(btn => {
+                const f = btn.getAttribute('data-filter');
+                if (f === type) {
+                    btn.className = 'log-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-blue-600 text-white transition cursor-pointer';
+                } else {
+                    btn.className = 'log-filter-btn px-2.5 py-1 rounded-lg text-[11px] font-semibold text-slate-400 bg-cyber-950 hover:text-white border border-cyber-700/60 transition cursor-pointer';
+                }
+            });
+            renderAuditLogsTable(cachedLogs);
+        }
+
+        function filterAuditLogs(query) {
+            if (!query) {
+                renderAuditLogsTable(cachedLogs);
+                return;
+            }
+            const q = query.toLowerCase();
+            const filtered = cachedLogs.filter(l => 
+                (l.ip && l.ip.toLowerCase().includes(q)) ||
+                (l.type && l.type.toLowerCase().includes(q)) ||
+                (l.status && l.status.toLowerCase().includes(q)) ||
+                (l.target && l.target.toLowerCase().includes(q)) ||
+                (l.details && l.details.toLowerCase().includes(q))
+            );
+            renderAuditLogsTable(filtered);
+        }
+
+        function downloadLogsCSV() {
+            // Direct backend CSV download if accessible
+            window.open(API_BASE + '/api/export-logs', '_blank');
+        }
+
+        // ── Helper ────────────────────────────────────────────────────────────
+        function setText(id, val) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = val;
+        }
+
+        // ── Main simulation trigger ───────────────────────────────────────────
+        async function triggerBackendSimulation() {
+            try {
+                const res = await fetch(API_BASE + '/simulation/next', { signal: AbortSignal.timeout(5000) });
+                if (!res.ok) throw new Error('Simulation endpoint returned ' + res.status);
+                const data = await res.json();
+                applyEvent(data);
+                showToast('Event Processed: ' + data.event.event_type + ' (Risk: ' + data.ml_analysis.risk_score + ')');
+            } catch (err) {
+                // Client-side fallback so the dashboard remains interactive
+                const types = ['Brute Force', 'C2 Beacon', 'Recon Scan', 'Data Access', 'Lateral Move'];
+                const selectedType = types[Math.floor(Math.random() * types.length)];
+                const randomRisk = Math.floor(Math.random() * 40) + 50;
+
+                const mock = {
+                    event_id: cachedLogs.length + 1,
+                    event: { event_type: selectedType, source_ip: '192.168.1.' + Math.floor(Math.random()*200 + 10), destination_port: 22 },
+                    ml_analysis: { risk_score: randomRisk, threat_level: 'HIGH', confidence: 0.95, prediction: 'ATTACK' },
+                    counterfactual_analysis: {
+                        selected_action: 'Deploy Honeypot',
+                        decision_reason: 'High lateral risk detected. Deployed deceptive honeypot alpha with isolated network perimeter.',
+                        simulations: [
+                            { action: 'Deploy Honeypot', effectiveness_score: 85.0 },
+                            { action: 'Redirect to Decoy', effectiveness_score: 78.5 },
+                            { action: 'Block Source', effectiveness_score: 72.0 },
+                            { action: 'Monitor', effectiveness_score: 45.0 }
+                        ]
+                    }
+                };
+                applyEvent(mock);
+                showToast('Simulated event evaluated (client fallback)');
+            }
+        }
+
+        // ── Apply backend/mock event data to the entire UI ────────────────────
+        function applyEvent(data) {
+            totalThreats++;
+            activeAttacks++;
+            updateMetricsUI();
+
+            const ml = data.ml_analysis || {};
+            const cf = data.counterfactual_analysis || {};
+            const ev = data.event || {};
+
+            currentRiskScore = Math.round(ml.risk_score || 65);
+            currentRecommendedAction = cf.selected_action || 'Deploy Honeypot';
+            updateMetricsUI();
+
+            // ─ AI Recommendations panel (Dashboard + Tab) ─
+            const aiTitle = document.getElementById('ai-rec-title');
+            const aiDesc  = document.getElementById('ai-rec-desc');
+            const aiConf  = document.getElementById('ai-rec-confidence');
+            if (aiTitle) aiTitle.innerHTML = '<i class="fa-solid fa-shield-cat text-blue-400"></i> ' + currentRecommendedAction;
+            if (aiDesc)  aiDesc.textContent  = cf.decision_reason || '';
+            if (aiConf)  aiConf.textContent  = 'Confidence: ' + Math.round((ml.confidence || 0.94) * 100) + '%';
+
+            setText('rec-tab-title', currentRecommendedAction);
+            setText('rec-tab-desc', cf.decision_reason || 'Counterfactual utility optimized.');
+            setText('rec-tab-confidence', 'Confidence: ' + Math.round((ml.confidence || 0.94) * 100) + '%');
+
+            // ─ Counterfactual alternatives list ─
+            const cfList = document.getElementById('counterfactual-list');
+            if (cfList && cf.simulations) {
+                cfList.innerHTML = '<div class="font-semibold text-slate-400 mb-1">Evaluated Alternatives</div>' +
+                    cf.simulations.map(s =>
+                        '<div class="flex justify-between p-2.5 bg-cyber-950/60 rounded-xl border ' +
+                        (s.action === cf.selected_action ? 'border-blue-500/40' : 'border-cyber-700/60') + '">' +
+                        '<span class="' + (s.action === cf.selected_action ? 'text-blue-300 font-semibold' : '') + '">' + s.action + '</span>' +
+                        '<span class="text-emerald-400 font-mono font-bold">Score: ' + s.effectiveness_score + '</span></div>'
+                    ).join('');
+            }
+
+            // ─ Dashboard 1 fields ─
+            const d1Risk = document.getElementById('dash1-risk');
+            const d1Action = document.getElementById('dash1-action');
+            const d1Json = document.getElementById('dash1-json');
+            const d1Pred = document.getElementById('dash1-prediction');
+            if (d1Risk)   d1Risk.textContent   = currentRiskScore + '/100';
+            if (d1Action) d1Action.textContent = currentRecommendedAction;
+            if (d1Json)   d1Json.textContent   = JSON.stringify(data, null, 2);
+            if (d1Pred) {
+                const pred = ml.prediction || (currentRiskScore > 50 ? 'ATTACK' : 'NORMAL');
+                d1Pred.textContent  = pred;
+                d1Pred.className    = pred === 'ATTACK' ? 'mt-3 text-2xl font-bold text-red-400' : 'mt-3 text-2xl font-bold text-emerald-400';
+            }
+
+            // ─ Live attack table prepend (Dashboard 2 main view) ─
+            const tbody = document.getElementById('live-attack-tbody');
+            if (tbody) {
+                const tr = document.createElement('tr');
+                tr.className = 'hover:bg-cyber-800/50 transition';
+                tr.innerHTML =
+                    '<td class="p-3 flex items-center gap-2"><span class="h-2 w-2 rounded-full bg-red-500"></span> ' + new Date().toTimeString().split(' ')[0].substring(0, 5) + '</td>' +
+                    '<td class="p-3 font-mono text-blue-300 font-semibold">' + (ev.source_ip || '192.168.1.100') + '</td>' +
+                    '<td class="p-3 font-semibold text-white">' + (ev.event_type || 'Brute Force') + '</td>' +
+                    '<td class="p-3 text-red-400 font-bold">' + (ml.threat_level || 'HIGH') + '</td>' +
+                    '<td class="p-3 text-cyan-300 font-medium">' + currentRecommendedAction + '</td>' +
+                    '<td class="p-3"><span class="px-2 py-0.5 bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 rounded font-medium">Active</span></td>';
+                tbody.insertBefore(tr, tbody.firstChild);
+                if (tbody.children.length > 6) tbody.removeChild(tbody.lastChild);
+            }
+
+            // Prepend to cached logs and re-render audit table
+            cachedLogs.unshift({
+                id: data.event_id || (cachedLogs.length + 1),
+                time: new Date().toISOString().substring(0, 16).replace('T', ' '),
+                ip: ev.source_ip || '192.168.1.100',
+                target: 'port ' + (ev.destination_port || 22),
+                type: ev.event_type || 'Brute Force',
+                details: cf.decision_reason || 'Autonomous Honeypot Deployed',
+                status: 'ATTACKER_DECEIVED'
+            });
+            setText('audit-logs-count', cachedLogs.length + ' Events');
+            renderAuditLogsTable(cachedLogs);
+        }
+
+        // ── Apply defence action ──────────────────────────────────────────────
+        function applyDefenceAction() {
+            showToast(currentRecommendedAction + ' deployed! Attacker isolated.', 'success');
+            if (activeAttacks > 0) activeAttacks--;
+            blockedAttacks++;
+            currentRiskScore = Math.max(15, currentRiskScore - 25);
+            updateMetricsUI();
+
+            const recCard = document.getElementById('ai-primary-recommendation');
+            if (recCard) {
+                recCard.innerHTML =
+                    '<div class="flex items-center justify-between mb-2">' +
+                    '<span class="text-[10px] uppercase font-bold tracking-wider bg-blue-500/20 text-blue-400 border border-blue-500/30 px-2 py-0.5 rounded">Active Defense Applied</span>' +
+                    '<span class="text-xs text-emerald-400 font-mono"><i class="fa-solid fa-check"></i> Active</span></div>' +
+                    '<h3 class="text-sm font-bold text-white mb-1">' + currentRecommendedAction + ' Running</h3>' +
+                    '<p class="text-xs text-slate-300 leading-relaxed mb-3">Attacker is isolated within deceptive honeypot container. System risk reduced to ' + currentRiskScore + '/100.</p>' +
+                    '<button onclick="triggerBackendSimulation()" class="w-full py-2 bg-cyber-800 hover:bg-cyber-700 text-blue-300 rounded-lg text-xs font-semibold transition border border-cyber-700 cursor-pointer">Simulate Next Incident</button>';
+            }
+        }
+
+        // ── Auto-feed toggle ──────────────────────────────────────────────────
+        function toggleAutoFeed(enabled) {
+            if (enabled) {
+                showToast('Autonomous feed running (5s interval)');
+                autoFeedTimer = setInterval(triggerBackendSimulation, 5000);
+            } else {
+                clearInterval(autoFeedTimer);
+                showToast('Autonomous feed stopped');
+            }
+        }
+
+        // ── Render Chart.js Analytics Charts ─────────────────────────────────
+        function renderAnalyticsCharts() {
+            // Chart 1: Doughnut Vector Distribution
+            const ctx1 = document.getElementById('chart-vector-distribution');
+            if (ctx1) {
+                if (vectorChartInstance) vectorChartInstance.destroy();
+                vectorChartInstance = new Chart(ctx1, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Brute Force (SSH)', 'Recon Scan', 'Data Access', 'C2 Beacon', 'Lateral Move'],
+                        datasets: [{
+                            data: [4, 3, 2, 2, 1],
+                            backgroundColor: ['#ef4444', '#3b82f6', '#10b981', '#f59e0b', '#8b5cf6'],
+                            borderWidth: 2,
+                            borderColor: '#0b1329'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { color: '#94a3b8', font: { size: 11 } }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // Chart 2: Line Risk Trend
+            const ctx2 = document.getElementById('chart-risk-trend');
+            if (ctx2) {
+                if (riskChartInstance) riskChartInstance.destroy();
+                riskChartInstance = new Chart(ctx2, {
+                    type: 'line',
+                    data: {
+                        labels: ['T-50m', 'T-40m', 'T-30m', 'T-20m', 'T-10m', 'Current'],
+                        datasets: [
+                            {
+                                label: 'Threat Risk (Raw)',
+                                data: [75, 82, 68, 88, 70, currentRiskScore],
+                                borderColor: '#ef4444',
+                                backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                                tension: 0.3,
+                                fill: true
+                            },
+                            {
+                                label: 'Mitigated Risk (After Deception)',
+                                data: [30, 25, 20, 35, 22, Math.max(15, currentRiskScore - 25)],
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                tension: 0.3,
+                                fill: true
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                min: 0,
+                                max: 100,
+                                grid: { color: 'rgba(30, 41, 84, 0.4)' },
+                                ticks: { color: '#94a3b8' }
+                            },
+                            x: {
+                                grid: { color: 'rgba(30, 41, 84, 0.4)' },
+                                ticks: { color: '#94a3b8' }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { color: '#94a3b8', font: { size: 11 } }
+                            }
+                        }
+                    }
+                });
+            }
+        }
+
+        // ── Startup sequence with hash-routing support ────────────────────────
+        window.onload = async function() {
+            await checkBackendHealth();
+            await loadStatsFromBackend();
+            await loadLogsFromBackend();
+
+            // Handle direct hash navigation (e.g. #logs, #threats)
+            const hash = window.location.hash.replace('#', '');
+            const validTabs = ['dashboard', 'threats', 'recommendations', 'analytics', 'counterfactual', 'logs'];
+            if (hash && validTabs.includes(hash)) {
+                switchTab(hash);
+            } else {
+                switchTab('dashboard');
+            }
+        };
+
+        window.onhashchange = function() {
+            const hash = window.location.hash.replace('#', '');
+            const validTabs = ['dashboard', 'threats', 'recommendations', 'analytics', 'counterfactual', 'logs'];
+            if (hash && validTabs.includes(hash)) {
+                switchTab(hash);
+            }
+        };
+    </script>
+</body>
+</html>

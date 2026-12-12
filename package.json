@@ -1,0 +1,13 @@
+{
+  "name": "counterfactual-cyber-defence",
+  "version": "1.0.0",
+  "description": "AI-Based Counterfactual Defence Decision Framework for Adaptive Cyber Deception & Autonomous Mitigation",
+  "scripts": {
+    "start": "python app.py",
+    "app": "python app.py",
+    "dev": "npm --prefix frontend run dev",
+    "build": "npm --prefix frontend run build",
+    "lint": "npm --prefix frontend run lint",
+    "backend": "python -m uvicorn app.main:app --app-dir backend --host 127.0.0.1 --port 8000 --reload"
+  }
+}
